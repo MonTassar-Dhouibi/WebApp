@@ -3,310 +3,272 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>El moufatech - Delta Hunter</title>
+    <title>El moufatech - Delta Hunter (Turbo • T ± kG)</title>
     <style>
         body { font-family: monospace; padding: 20px; background-color: #f8f9fa; }
         .container { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; }
         .grid-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; align-items: flex-start; }
         .grid-box { display: flex; flex-direction: column; }
-        .matrix { display: grid; grid-template-columns: repeat(16, 25px); gap: 1px; background-color: #ccc; border: 1px solid #999; width: max-content; transition: 0.3s; }
-        .cell, .pub-cell { width: 25px; height: 25px; background-color: white; cursor: pointer; position: relative; }
-        .pub-cell { cursor: not-allowed; }
-        .cell.active { background-color: #228B22; } 
-        .cell.locked-zero { background-color: #444; cursor: not-allowed; border: 1px solid #222; } 
-        .cell.locked-one { background-color: #0056b3; cursor: not-allowed; border: 1px solid #003d82; } 
-        .pub-cell.active-x { background-color: #e67e22; } 
-        .pub-cell.prefix-active { background-color: #8e44ad; } 
-        .pub-cell.prefix-inactive { background-color: #d2b4de; } 
-        .target-dot { position: absolute; width: 11px; height: 11px; background-color: #0dcaf0; border: 1px solid #000; top: 6px; left: 6px; pointer-events: none; border-radius: 2px; }
+        .matrix { display: grid; grid-template-columns: repeat(16, 25px); gap: 1px; background-color: #ccc; border: 1px solid #999; width: max-content; }
+        .cell { width: 25px; height: 25px; background-color: white; cursor: pointer; position: relative; }
+        .cell.active { background-color: #228B22; }
+        .cell.locked-zero { background-color: #444; cursor: not-allowed; border: 1px solid #222; }
+        .cell.locked-one { background-color: #0056b3; cursor: not-allowed; border: 1px solid #003d82; }
         .slim-toolbar { display: flex; flex-wrap: wrap; gap: 5px; background: #e9ecef; padding: 8px; border-radius: 5px; border: 1px solid #ced4da; justify-content: center; width: max-content; }
-        .mini-btn { padding: 6px 10px; font-size: 0.9em; font-weight: bold; cursor: pointer; border: 1px solid #adb5bd; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+        .mini-btn { padding: 6px 10px; font-size: 0.9em; font-weight: bold; cursor: pointer; border: 1px solid #adb5bd; border-radius: 4px; background: #fff; }
         .mini-btn:hover { background: #dee2e6; }
-        .mini-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+        .mini-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .btn-blue { color: #084298; border-color: #b6d4fe; background: #e3f2fd; }
         .btn-gold { color: #664d03; border-color: #ffecb5; background: #fff3cd; }
         .btn-green { color: #0f5132; border-color: #badbcc; background: #d1e7dd; }
-        .btn-danger { color: #842029; border-color: #f5c2c7; background: #f8d7da; animation: pulse-red 1s infinite; }
-        
-        .panel { background: #e9ecef; padding: 15px; border-radius: 5px; margin-bottom: 20px; border: 1px solid #ced4da; }
-        button { padding: 8px 16px; margin-right: 10px; cursor: pointer; margin-bottom: 10px; font-weight: bold;}
+        .btn-danger { color: #842029; border-color: #f5c2c7; background: #f8d7da; }
+
+        .panel { background: #e9ecef; padding: 15px; border-radius: 5px; margin-bottom: 16px; border: 1px solid #ced4da; }
+        button { padding: 8px 16px; margin-right: 10px; cursor: pointer; font-weight: bold; }
         button:disabled { opacity: 0.5; cursor: not-allowed; }
-        .unlock-btn { background-color: #dc3545; color: white; border: none; border-radius: 5px; padding: 15px; font-size: 1.2em; width: 100%; display: none; margin-top: 15px; text-transform: uppercase; letter-spacing: 2px; }
-        
-        @keyframes pulse-red { 0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4); } 70% { box-shadow: 0 0 0 8px rgba(220, 53, 69, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); } }
-        
-        .output-group { margin-bottom: 15px; }
+        .unlock-btn { background-color: #dc3545; color: white; border: none; border-radius: 5px; padding: 14px; font-size: 1.1em; width: 100%; display: none; margin-top: 12px; text-transform: uppercase; }
+
+        .output-group { margin-bottom: 12px; }
         label { display: block; font-weight: bold; margin-bottom: 5px; }
         textarea, input[type="text"], input[type="number"] { width: 100%; font-family: monospace; padding: 8px; box-sizing: border-box; }
-        
-        #matchStatus { margin-top: 15px; padding: 10px; text-align: center; font-size: 1.2em; font-weight: bold; border-radius: 5px; background-color: #e2e3e5; color: #383d41; border: 2px solid #d6d8db; transition: 0.3s; }
-        .status-nomatch { background-color: #f8d7da !important; color: #721c24 !important; border-color: #f5c6cb !important; }
-        .status-match { background-color: #d4edda !important; color: #155724 !important; border-color: #c3e6cb !important; font-size: 1.5em !important; box-shadow: 0 0 15px #28a745; }
-        
-        .delta-monitor { background: #212529; color: #0dcaf0; padding: 10px; border-radius: 5px; font-size: 1.1em; text-align: center; font-weight: bold; margin-top: 10px; border: 2px solid #000; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); }
-        .delta-monitor span { color: #fff; font-size: 0.9em; }
 
-        .hall-of-fame { width: 100%; border-collapse: collapse; margin-top: 20px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-radius: 5px; overflow: hidden; font-size: 0.85em; }
-        .hall-of-fame th, .hall-of-fame td { padding: 10px; text-align: left; border-bottom: 1px solid #dee2e6; }
-        .hall-of-fame th { background-color: #084298; color: white; text-transform: uppercase; letter-spacing: 1px; }
-        .hall-of-fame tr:nth-child(even) { background-color: #f8f9fa; }
-        .hall-of-fame tr:hover { background-color: #e2e3e5; }
+        #matchStatus { margin-top: 12px; padding: 10px; text-align: center; font-size: 1.15em; font-weight: bold; border-radius: 5px; background-color: #e2e3e5; color: #383d41; }
+        .status-nomatch { background-color: #f8d7da !important; color: #721c24 !important; }
+        .status-match { background-color: #d4edda !important; color: #155724 !important; box-shadow: 0 0 15px #28a745; }
+
+        .delta-monitor { background: #212529; color: #0dcaf0; padding: 10px; border-radius: 5px; font-size: 1.05em; text-align: center; font-weight: bold; margin-top: 10px; }
+        .target-badges { margin-top: 8px; font-size: 0.85em; color: #495057; word-break: break-all; }
+        .stats-bar { display: flex; flex-wrap: wrap; gap: 16px; background: #fff; border: 1px solid #ced4da; padding: 10px 14px; border-radius: 5px; margin-bottom: 14px; font-size: 0.95em; }
+
+        .hall-of-fame { width: 100%; border-collapse: collapse; margin-top: 12px; background: #fff; font-size: 0.85em; }
+        .hall-of-fame th, .hall-of-fame td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #dee2e6; }
+        .hall-of-fame th { background-color: #084298; color: white; }
         .highlight-bits { color: #198754; font-weight: bold; }
-        
-        #pubMatchCounter, #highestMatchCounter, #copyBestBtn { font-size: 0.75em; margin-left: 5px; padding: 3px 8px; border-radius: 4px; display: none; vertical-align: middle; }
-        #pubMatchCounter { background: #333; color: white; }
-        #highestMatchCounter { background: #ffc107; color: #000; border: 1px solid #d39e00; }
-        #copyBestBtn { background: #084298; color: white; border: none; cursor: pointer; }
-        #copyBestBtn:active { background: #000; }
-        
-        .topology-bar { background: #212529; color: #fff; padding: 10px 15px; border-radius: 5px; margin-bottom: 10px; width: max-content; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .topology-bar input[type="checkbox"] { transform: scale(1.2); cursor: pointer; }
-        .topology-bar label { margin: 0; cursor: pointer; letter-spacing: 0.5px; }
-        
-        .live-hex-input { width: 100%; font-family: monospace; font-size: 1.1em; font-weight: bold; text-align: center; padding: 8px; background: #e3f2fd; border: 2px solid #084298; border-radius: 4px; color: #084298; box-sizing: border-box; }
-        .live-hex-input:focus { outline: none; border-color: #228B22; background: #d4edda; color: #155724; box-shadow: 0 0 8px rgba(34, 139, 34, 0.4); }
-        .footer { text-align: center; margin-top: 40px; margin-bottom: 20px; padding-top: 20px; border-top: 1px solid #ced4da; color: #6c757d; font-weight: bold; letter-spacing: 1px; }
 
-        /* --- X-Ray Intersection Grid Styles --- */
-        .intersect-cell { width: 25px; height: 25px; background-color: white; border: 1px solid #ccc; cursor: not-allowed; transition: 0.3s; }
-        .intersect-cell.active-and { background-color: #8e44ad; box-shadow: inset 0 0 5px rgba(0,0,0,0.5); }
-        .intersect-cell.active-xnor { background-color: #d2b4de; border-color: #8e44ad; }
-        .mode-toggle-bar { display: flex; gap: 10px; background: #f8f9fa; padding: 5px 10px; border: 1px solid #ced4da; border-radius: 4px; width: max-content; font-size: 0.85em; margin-bottom: 5px; }
+        .live-hex-input { width: 100%; font-family: monospace; font-size: 1.05em; font-weight: bold; text-align: center; padding: 8px; background: #e3f2fd; border: 2px solid #084298; border-radius: 4px; color: #084298; }
+        .footer { text-align: center; margin-top: 32px; padding-top: 16px; border-top: 1px solid #ced4da; color: #6c757d; font-weight: bold; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>El moufatech : ΔX Hunter</h2>
+    <h2>El moufatech : ΔX Hunter (Turbo • T, T − kG, T + kG)</h2>
+
     <div class="panel">
         <label style="display:inline;">Lock to Bitcoin Puzzle Range: #</label>
         <input type="number" id="puzzleInput" style="width: 80px; display:inline;" min="1" max="256" value="140" onchange="clearGrid()">
+        <label style="display:inline; margin-left: 16px;">Batch / Tick:</label>
+        <input type="number" id="batchSizeInput" style="width: 90px; display:inline;" min="1" max="5000" value="250">
+        <label style="display:inline; margin-left: 16px;">UI Refresh (steps):</label>
+        <input type="number" id="uiIntervalInput" style="width: 80px; display:inline;" min="1" max="10000" value="50">
     </div>
 
-    <div class="panel" style="background: #fff3cd; border-color: #ffecb5; padding-bottom: 5px;">
-        <h3 style="margin-top:0; color: #664d03;">🦘 Kangaroo Jump Config</h3>
+    <div class="panel" style="background: #fff3cd; border-color: #ffecb5;">
+        <h3 style="margin-top:0; color: #664d03;">🦘 Kangaroo Jump &amp; Target Shift Window (T, T − kG, T + kG)</h3>
         <div style="margin-bottom: 10px; font-size: 0.9em;">
             <label style="display:inline; margin-right: 15px;"><input type="radio" name="jumpType" value="fraction" checked onchange="toggleJumpInputs()"> Fraction of Range</label>
             <label style="display:inline; margin-right: 15px;"><input type="radio" name="jumpType" value="manual" onchange="toggleJumpInputs()"> Manual Hex/Dec</label>
-            <label style="display:inline; font-weight: bold; color: #6f42c1;"><input type="radio" name="jumpType" value="dance" onchange="toggleJumpInputs()"> 🕺 Dance Mode (ΔX Vector)</label>
+            <label style="display:inline; font-weight: bold; color: #6f42c1;"><input type="radio" name="jumpType" value="dance" onchange="toggleJumpInputs()"> Dance Mode (ΔX Vector)</label>
         </div>
-        
+
         <div id="fractionInputGroup" style="margin-bottom: 10px;">
             <label style="display:inline; font-weight:normal;">Jump Size = Range / </label>
             <input type="number" id="jumpFraction" style="width: 100px; display:inline;" value="100" min="1">
         </div>
-        
+
         <div id="manualInputGroup" style="display: none; margin-bottom: 10px;">
             <label style="display:inline; font-weight:normal;">Jump Value:</label>
             <input type="text" id="jumpManual" placeholder="e.g. 0x1A4 or 1000" style="width: 250px; display:inline;">
         </div>
 
-        <div id="danceInputGroup" style="display: none; margin-bottom: 10px; background: #f0eafc; padding: 10px; border-radius: 5px; border: 1px solid #c9baf5;">
+        <div id="danceInputGroup" style="display: none; margin-bottom: 10px; background: #f0eafc; padding: 10px; border-radius: 5px;">
             <div style="font-size: 0.85em; font-weight:bold; color: #4c2889;">Engine: Delta-Feedback Vector Jumps</div>
-            <div style="font-size: 0.8em; margin-top: 5px; color: #555;">Rules: Folds absolute ΔX distance into the puzzle range. If MSB=0, hunter crawls. If MSB>0, jump size is multiplied violently by 2^MSB to escape the local zone. (Parity break applied).</div>
         </div>
+
+        <div>
+            <label style="display:inline; font-weight:normal;">Shift Offset k (precomputes T − kG and T + kG):</label>
+            <input type="text" id="offsetKInput" value="1" style="width: 160px; display:inline;" oninput="resetTargetCache()">
+        </div>
+        <div class="target-badges" id="shiftedTargetsInfo">Precomputed targets: loading...</div>
     </div>
 
     <div class="panel" style="background: #e3f2fd; border-color: #b6d4fe;">
-        <h3 style="margin-top:0; color: #084298;">Target Tracker & ΔX Monitor</h3>
-        <label><input type="checkbox" id="overlayToggle" onchange="applyOverlays()"> <b>Show Cyan Ghost Overlay</b></label>
-        <div style="margin-top: 10px;">
+        <h3 style="margin-top:0; color: #084298;">Target Tracker &amp; ΔX Monitor</h3>
+        <div style="margin-bottom: 8px;">
             <label>Target Public Key (Hex):</label>
-            <input type="text" id="targetPubKey" value="031f6a332d3c5c4f2de2378c012f429cd109ba07d69690c6c701b6bb87860d6640" placeholder="Paste 66-char Target Public Key" oninput="applyOverlays(); checkMatch();">
+            <input type="text" id="targetPubKey" value="031f6a332d3c5c4f2de2378c012f429cd109ba07d69690c6c701b6bb87860d6640" oninput="resetTargetCache(); checkMatch();">
         </div>
-        <div style="margin-top: 10px;">
+        <div>
             <label>Target Address:</label>
-            <input type="text" id="targetAddressInput" value="1QKBaU6WAeycb3DbKbLBkX7vJiaS8r42Xo" placeholder="Enter 1... address to hunt" oninput="checkMatch()">
+            <input type="text" id="targetAddressInput" value="1QKBaU6WAeycb3DbKbLBkX7vJiaS8r42Xo" oninput="checkMatch()">
         </div>
-        
-        <div class="delta-monitor" id="deltaMonitor">
-            <span>ΔX Distance:</span> Awaiting computation...
-        </div>
-
+        <div class="delta-monitor" id="deltaMonitor"><span>ΔX Distance:</span> Awaiting computation...</div>
         <div id="matchStatus">No Target Set</div>
-        <button id="unlockBtn" class="unlock-btn" onclick="unlockInterface()">🔓 Unfreeze & Restart</button>
+        <button id="unlockBtn" class="unlock-btn" onclick="unlockInterface()">🔓 Unfreeze &amp; Restart</button>
     </div>
 
-    <div style="margin-bottom: 20px; padding: 10px; background: #fff; border: 1px dashed #999; display: flex; gap: 10px;">
-        <button class="control-btn" onclick="clearGrid()" style="background: #dc3545; color: white; border: none; border-radius: 3px; margin: 0;">Clear UI / Reset</button>
-        <button class="control-btn" onclick="inverseGrid()" style="margin: 0;">Inverse Range</button>
+    <div class="stats-bar">
+        <div><strong>Speed:</strong> <span id="speedStat">0 evals/s</span></div>
+        <div><strong>Evaluated:</strong> <span id="evalStat">0</span></div>
+        <div><strong>Closest Match:</strong> <span id="bestDeltaLabel">-</span></div>
+        <div><strong>Best Global:</strong> <span id="bestStat">0/264</span> <button id="copyBestBtn" onclick="copyGlobalBest()" style="display:none; padding:2px 8px;">📋 Copy</button></div>
     </div>
 
     <div class="grid-container">
-        <div class="topology-bar">
-            <input type="checkbox" id="hilbertToggle" onchange="toggleVisualization()">
-            <label for="hilbertToggle">🧬 Enable Hilbert Curve Topology</label>
-        </div>
-
         <div class="grid-box">
-            <h3 style="margin-top:0; margin-bottom: 5px;">Private Key (256 bits)</h3>
+            <h3 style="margin:0 0 5px 0;">Private Key (256 bits)</h3>
             <div id="privGrid" class="matrix"></div>
-            
-            <div style="margin-top: 12px; max-width: 416px;">
-                <label style="font-size: 0.85em; font-weight: bold; color: #555; text-transform: uppercase;">Editable Hex Console</label>
+            <div style="margin-top: 10px; max-width: 416px;">
                 <input type="text" id="hexOutput" class="live-hex-input" placeholder="Paste or type Hex Key..." oninput="handleLiveHexEdit()">
             </div>
         </div>
-        
-        <div class="slim-toolbar">
-            <button class="mini-btn btn-blue control-btn" onclick="moveToStart()" title="Start of Range">|&lt; Min</button>
-            <button class="mini-btn control-btn" onclick="executeJump(1n, false)" title="Step Back 1">-1</button>
-            <button class="mini-btn btn-gold control-btn" onclick="doJump(false)" title="Jump Backward">⏪ Jump</button>
-            <button class="mini-btn btn-green control-btn" onclick="randomizeGrid()" title="Randomize">🎲 Rand</button>
-            
-            <button id="autoWalkBtn" class="mini-btn btn-green control-btn" onclick="toggleAutoWalk()">🏃 Auto Walk</button>
-            
-            <button class="mini-btn btn-gold control-btn" onclick="doJump(true)" title="Jump Forward">Jump ⏩</button>
-            <button class="mini-btn control-btn" onclick="executeJump(1n, true)" title="Step Forward 1">+1</button>
-            <button class="mini-btn btn-blue control-btn" onclick="moveToEnd()" title="End of Range">Max &gt;|</button>
-        </div>
 
-        <div class="grid-box">
-            <h3 style="margin-top:10px; margin-bottom: 5px; color: #8e44ad;">
-                X-Ray Intersection (Priv ∩ Pub X)
-            </h3>
-            <div class="mode-toggle-bar">
-                <label><input type="radio" name="intersectMode" value="AND" checked onchange="forceIntersectRender()"> Overlap (Both 1)</label>
-                <label><input type="radio" name="intersectMode" value="XNOR" onchange="forceIntersectRender()"> Exact Match (Both 1 or Both 0)</label>
-            </div>
-            <div id="intersectGrid" class="matrix"></div>
-        </div>
-        
-        <div class="grid-box">
-            <h3 style="margin-top:5px; margin-bottom: 5px; color: #e67e22;">
-                Public Key (264 bits)
-                <span id="pubMatchCounter"></span>
-                <span id="highestMatchCounter"></span>
-                <button id="copyBestBtn" onclick="copyGlobalBest()">📋 Copy Key</button>
-            </h3>
-            <div id="pubGrid" class="matrix"></div>
+        <div class="slim-toolbar">
+            <button class="mini-btn btn-blue control-btn" onclick="moveToStart()">|&lt; Min</button>
+            <button class="mini-btn control-btn" onclick="stepOnce(false)">-1</button>
+            <button class="mini-btn btn-gold control-btn" onclick="stepBatch(false)">⏪ Jump</button>
+            <button class="mini-btn btn-green control-btn" onclick="randomizeGrid()">🎲 Rand</button>
+            <button id="autoWalkBtn" class="mini-btn btn-green control-btn" onclick="toggleAutoWalk()">🏃 Turbo Walk</button>
+            <button class="mini-btn btn-gold control-btn" onclick="stepBatch(true)">Jump ⏩</button>
+            <button class="mini-btn control-btn" onclick="stepOnce(true)">+1</button>
+            <button class="mini-btn btn-blue control-btn" onclick="moveToEnd()">Max &gt;|</button>
         </div>
     </div>
 
-    <div class="output-group"><label>Binary Representation (256 bits):</label><textarea id="binaryOutput" rows="3" readonly></textarea></div>
-    <div class="output-group"><label>Compressed Public Key (Hex):</label><input type="text" id="pubHexOutput" readonly></div>
-    <div class="output-group"><label>Compressed BTC Address (Legacy):</label><input type="text" id="addressOutput" readonly></div>
-    
-    <h3 style="margin-bottom: 5px; border-bottom: 2px solid #084298; padding-bottom: 5px;">🏆 Partial MSB Collisions (Top 10 Closest ΔX)</h3>
-    <table class="hall-of-fame" id="collisionTable">
+    <div class="output-group"><label>Compressed Public Key (Hex, throttled):</label><input type="text" id="pubHexOutput" readonly></div>
+    <div class="output-group"><label>Compressed BTC Address (Legacy, throttled):</label><input type="text" id="addressOutput" readonly></div>
+
+    <h3>🏆 Partial MSB Collisions (Top 10 Closest ΔX across T, T − kG, T + kG)</h3>
+    <table class="hall-of-fame">
         <thead>
             <tr>
-                <th style="width: 5%;">Rank</th>
-                <th style="width: 15%;">MSB Matches</th>
-                <th style="width: 35%;">Private Key (Hex)</th>
-                <th style="width: 45%;">ΔX Distance (Hex)</th>
+                <th style="width: 6%;">Rank</th>
+                <th style="width: 14%;">MSB</th>
+                <th style="width: 12%;">Target</th>
+                <th style="width: 28%;">Private Key (Hex)</th>
+                <th style="width: 40%;">ΔX Distance (Hex)</th>
             </tr>
         </thead>
         <tbody id="collisionTableBody">
-            <tr><td colspan="4" style="text-align: center; padding: 20px; color: #6c757d;">Loading database...</td></tr>
+            <tr><td colspan="5" style="text-align:center; padding:16px;">Idle</td></tr>
         </tbody>
     </table>
 
-    <div class="footer">
-        &copy; MonTassar Dhouibi
-    </div>
+    <div class="footer">&copy; MonTassar Dhouibi</div>
 </div>
 
 <script src="mobile_bundle.js"></script>
-
 <script>
+    // --- Pure BigInt secp256k1 (affine, for one-time target shifting) ---
+    const SECP_P  = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
+    const SECP_N  = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+    const SECP_GX = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n;
+    const SECP_GY = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n;
+    const SECP_G  = [SECP_GX, SECP_GY];
+
+    function modP(a) {
+        const r = a % SECP_P;
+        return r >= 0n ? r : r + SECP_P;
+    }
+
+    function modPow(base, exp, mod) {
+        let res = 1n;
+        base %= mod;
+        while (exp > 0n) {
+            if (exp & 1n) res = (res * base) % mod;
+            exp >>= 1n;
+            base = (base * base) % mod;
+        }
+        return res;
+    }
+
+    function modInvP(a) {
+        return modPow(modP(a), SECP_P - 2n, SECP_P);
+    }
+
+    function ecNeg(P) {
+        return P ? [P[0], modP(-P[1])] : null;
+    }
+
+    function ecAdd(P, Q) {
+        if (!P) return Q;
+        if (!Q) return P;
+        const [x1, y1] = P;
+        const [x2, y2] = Q;
+        if (x1 === x2 && y1 !== y2) return null;
+        let lam;
+        if (x1 === x2 && y1 === y2) {
+            if (y1 === 0n) return null;
+            lam = modP((3n * x1 * x1) * modInvP(2n * y1));
+        } else {
+            lam = modP((y2 - y1) * modInvP(x2 - x1));
+        }
+        const x3 = modP(lam * lam - x1 - x2);
+        const y3 = modP(lam * (x1 - x3) - y1);
+        return [x3, y3];
+    }
+
+    function ecSub(P, Q) {
+        return ecAdd(P, ecNeg(Q));
+    }
+
+    function ecMul(k, P = SECP_G) {
+        let n = ((k % SECP_N) + SECP_N) % SECP_N;
+        let res = null;
+        let addend = P;
+        while (n > 0n) {
+            if (n & 1n) res = ecAdd(res, addend);
+            addend = ecAdd(addend, addend);
+            n >>= 1n;
+        }
+        return res;
+    }
+
+    function decompressPubKey(hex) {
+        if (!/^0[23][0-9a-fA-F]{64}$/.test(hex)) return null;
+        const prefix = hex.slice(0, 2);
+        const x = BigInt('0x' + hex.slice(2));
+        const y2 = modP(modPow(x, 3n, SECP_P) + 7n);
+        let y = modPow(y2, (SECP_P + 1n) >> 2n, SECP_P);
+        if (modP(y * y) !== y2) return null;
+        const isOdd = (y & 1n) === 1n;
+        if ((prefix === '03') !== isOdd) y = SECP_P - y;
+        return [x, y];
+    }
+
+    function compressPubKey(P) {
+        if (!P) return null;
+        const prefix = (P[1] & 1n) === 1n ? '03' : '02';
+        return prefix + P[0].toString(16).padStart(64, '0');
+    }
+
+    // --- Hunter State ---
     const GRID_SIZE = 256;
+    const MASK_256 = (1n << 256n) - 1n;
+    const privGridElement = document.getElementById('privGrid');
+
     let bits = new Array(GRID_SIZE).fill(0);
-    let currentPubBin = ""; 
-    let isFrozen = false; 
-    
-    // Auto Walk State
+    let currentKey = 0n;
+    let isFrozen = false;
     let isAutoWalking = false;
-    let walkAnimationFrame;
-    
-    // Global Memory Variables for the Engine
+    let walkTimer = null;
+
     let globalBestScore = 0;
     let globalBestPrivKey = "";
     let currentTargetPubHex = "";
-    let topDeltas = [];
-    
-    // NEW: Delta Engine Globals
-    let currentTargetMSB = 0;
-    let currentDeltaXInt = 1n; 
-    
-    // SAFETY LOCK FOR DB
+    let targetPoints = []; // [{ label, hex, x, offset }]
     let hasFetchedDB = false;
+    let topDeltas = [];
 
-    const privGridElement = document.getElementById('privGrid');
-    const pubGridElement = document.getElementById('pubGrid');
-    const intersectGridElement = document.getElementById('intersectGrid');
-    const matchCounterBox = document.getElementById('pubMatchCounter');
-    const highestCounterBox = document.getElementById('highestMatchCounter');
-    const copyBestBtn = document.getElementById('copyBestBtn');
+    let currentTargetMSB = 0;
+    let currentDeltaXInt = 1n;
+    let currentClosestLabel = "T";
 
-    function toggleAutoWalk() {
-        if (isFrozen) return;
-        const btn = document.getElementById('autoWalkBtn');
-        if (isAutoWalking) {
-            isAutoWalking = false;
-            cancelAnimationFrame(walkAnimationFrame);
-            btn.innerHTML = "🏃 Auto Walk";
-            btn.classList.remove('btn-danger');
-            btn.classList.add('btn-green');
-        } else {
-            isAutoWalking = true;
-            btn.innerHTML = "⏸ Pause Walk";
-            btn.classList.remove('btn-green');
-            btn.classList.add('btn-danger');
-            autoWalkLoop();
-        }
-    }
-
-    async function autoWalkLoop() {
-        if (!isAutoWalking || isFrozen) {
-            isAutoWalking = false;
-            document.getElementById('autoWalkBtn').innerHTML = "🏃 Auto Walk";
-            document.getElementById('autoWalkBtn').classList.remove('btn-danger');
-            document.getElementById('autoWalkBtn').classList.add('btn-green');
-            return;
-        }
-        await doJump(true);
-        walkAnimationFrame = requestAnimationFrame(autoWalkLoop);
-    }
-
-    function getHilbertOrder(i) {
-        let n = 16, d = i, x = 0, y = 0;
-        for (let s = 1; s < n; s *= 2) {
-            let rx = 1 & (d >> 1);
-            let ry = 1 & (d ^ rx);
-            if (ry === 0) {
-                if (rx === 1) { x = s - 1 - x; y = s - 1 - y; }
-                let temp = x; x = y; y = temp;
-            }
-            x += s * rx; y += s * ry; d >>= 2;
-        }
-        return y * 16 + x;
-    }
-
-    function toggleVisualization() {
-        const isHilbert = document.getElementById('hilbertToggle').checked;
-        const privCells = privGridElement.children;
-        const pubCells = pubGridElement.children;
-        const intersectCells = intersectGridElement.children;
-        for (let i = 0; i < 256; i++) {
-            if (privCells[i]) privCells[i].style.order = isHilbert ? getHilbertOrder(i) : i;
-            if (intersectCells[i]) intersectCells[i].style.order = isHilbert ? getHilbertOrder(i) : i;
-        }
-        for (let i = 0; i < 264; i++) {
-            if (pubCells[i]) {
-                if (i < 256) pubCells[i].style.order = isHilbert ? getHilbertOrder(i) : i;
-                else pubCells[i].style.order = isHilbert ? 256 + (i - 256) : i;
-            }
-        }
-    }
-
-    function initIntersectGrid() {
-        for (let i = 0; i < 256; i++) {
-            const cell = document.createElement('div');
-            cell.className = 'intersect-cell';
-            intersectGridElement.appendChild(cell);
-        }
-    }
+    let evaluatedCount = 0;
+    let stepCounter = 0;
+    let lastSpeedTime = performance.now();
+    let lastSpeedCount = 0;
+    let lastDeltaSync = 0;
 
     function initGrid() {
         for (let i = 0; i < GRID_SIZE; i++) {
@@ -315,55 +277,68 @@
             cell.addEventListener('click', () => toggleBit(i));
             privGridElement.appendChild(cell);
         }
-        initIntersectGrid();
-        clearGrid(); 
-        toggleVisualization();
+        clearGrid();
     }
 
-    window.addEventListener('load', () => {
-        setTimeout(() => {
-            const targetPub = document.getElementById('targetPubKey').value.trim();
-            if (targetPub.length === 66 && document.getElementById('overlayToggle').checked) applyOverlays();
-        }, 300);
-    });
-
     function getTargetIndex() {
-        const p = parseInt(document.getElementById('puzzleInput').value) || 256;
-        return 256 - p; 
+        const p = parseInt(document.getElementById('puzzleInput').value, 10) || 256;
+        return 256 - p;
+    }
+
+    function enforcePuzzleBoundsBigInt(val) {
+        const p = parseInt(document.getElementById('puzzleInput').value, 10) || 256;
+        const clamped = val & MASK_256;
+        const minBit = 1n << BigInt(p - 1);
+        const maxMask = (1n << BigInt(p)) - 1n;
+        return (clamped & maxMask) | minBit;
+    }
+
+    function syncBitsFromKey() {
+        const binStr = currentKey.toString(2).padStart(256, '0');
+        for (let i = 0; i < 256; i++) bits[i] = binStr.charCodeAt(i) - 48;
     }
 
     function toggleBit(index) {
-        if (isFrozen) return; 
+        if (isFrozen) return;
         const targetOne = getTargetIndex();
         if (index <= targetOne) return;
-        bits[index] = bits[index] === 0 ? 1 : 0;
-        renderPrivGrid();
-    }
-
-    function enforcePuzzleBounds() {
-        const targetOne = getTargetIndex();
-        for (let i = 0; i < GRID_SIZE; i++) {
-            if (i < targetOne) bits[i] = 0;           
-            else if (i === targetOne) bits[i] = 1;    
-        }
+        bits[index] = bits[index] ^ 1;
+        currentKey = BigInt('0b' + bits.join(''));
+        renderUI(true);
     }
 
     function handleLiveHexEdit() {
         if (isFrozen) return;
-        let hexInputBox = document.getElementById('hexOutput');
-        let rawHex = hexInputBox.value.replace(/[^0-9a-fA-F]/g, '');
-        if (!rawHex) rawHex = "0";
-        let paddedHex = rawHex.padStart(64, '0').slice(-64);
-        let binString = '';
-        for (let i = 0; i < paddedHex.length; i++) binString += parseInt(paddedHex[i], 16).toString(2).padStart(4, '0');
-        for (let i = 0; i < 256; i++) bits[i] = parseInt(binString[i]);
-        enforcePuzzleBounds();
-        renderPrivGrid();
+        const raw = document.getElementById('hexOutput').value.replace(/[^0-9a-fA-F]/g, '');
+        currentKey = enforcePuzzleBoundsBigInt(BigInt('0x' + (raw || '0')));
+        syncBitsFromKey();
+        renderUI(true);
     }
 
-    function clearGrid() { if (isFrozen) return; for (let i = 0; i < GRID_SIZE; i++) bits[i] = 0; enforcePuzzleBounds(); renderPrivGrid(); }
-    function moveToStart() { if (isFrozen) return; for (let i = 0; i < GRID_SIZE; i++) bits[i] = 0; enforcePuzzleBounds(); renderPrivGrid(); }
-    function moveToEnd() { if (isFrozen) return; for (let i = 0; i < GRID_SIZE; i++) bits[i] = 1; enforcePuzzleBounds(); renderPrivGrid(); }
+    function clearGrid() { moveToStart(); }
+    function moveToStart() {
+        if (isFrozen) return;
+        const p = parseInt(document.getElementById('puzzleInput').value, 10) || 256;
+        currentKey = 1n << BigInt(p - 1);
+        syncBitsFromKey();
+        renderUI(true);
+    }
+    function moveToEnd() {
+        if (isFrozen) return;
+        const p = parseInt(document.getElementById('puzzleInput').value, 10) || 256;
+        currentKey = (1n << BigInt(p)) - 1n;
+        syncBitsFromKey();
+        renderUI(true);
+    }
+    function randomizeGrid() {
+        if (isFrozen) return;
+        const p = parseInt(document.getElementById('puzzleInput').value, 10) || 256;
+        let rnd = 0n;
+        for (let i = 0; i < 8; i++) rnd = (rnd << 32n) | BigInt(crypto.getRandomValues(new Uint32Array(1))[0]);
+        currentKey = enforcePuzzleBoundsBigInt(rnd & ((1n << BigInt(p)) - 1n));
+        syncBitsFromKey();
+        renderUI(true);
+    }
 
     function toggleJumpInputs() {
         const type = document.querySelector('input[name="jumpType"]:checked').value;
@@ -372,464 +347,325 @@
         document.getElementById('danceInputGroup').style.display = type === 'dance' ? 'block' : 'none';
     }
 
-    async function doJump(isForward) {
-        if (isFrozen) return;
-        const p = parseInt(document.getElementById('puzzleInput').value) || 256;
+    function computeJumpSize() {
+        const p = parseInt(document.getElementById('puzzleInput').value, 10) || 256;
         const type = document.querySelector('input[name="jumpType"]:checked').value;
-        let jumpVal = 0n;
-        
+        if (type === 'fraction') {
+            const denom = BigInt(Math.max(1, parseInt(document.getElementById('jumpFraction').value, 10) || 1));
+            const jumpVal = (1n << BigInt(p - 1)) / denom;
+            return jumpVal > 0n ? jumpVal : 1n;
+        }
+        if (type === 'manual') {
+            let s = document.getElementById('jumpManual').value.trim();
+            if (!s) return 1n;
+            if (/^[0-9a-fA-F]+$/.test(s) && !s.startsWith('0x') && /[a-fA-F]/.test(s)) s = '0x' + s;
+            return BigInt(s) || 1n;
+        }
+        const limit = BigInt(p);
+        const base = currentDeltaXInt === 0n ? 1048573n : currentDeltaXInt;
+        const crawlBits = limit / 4n < 4n ? 4n : limit / 4n;
+        const mask = (1n << crawlBits) - 1n;
+        const folded = ((base ^ (base >> crawlBits) ^ (base >> (crawlBits * 2n))) & mask) || 3n;
+        const shift = Math.min(currentTargetMSB, Number(limit - 2n));
+        return (folded << BigInt(Math.max(0, shift))) | 1n;
+    }
+
+    function parseOffsetK() {
+        let s = document.getElementById('offsetKInput').value.trim();
+        if (!s) return 0n;
+        if (/^[0-9a-fA-F]+$/.test(s) && !s.startsWith('0x') && /[a-fA-F]/.test(s)) s = '0x' + s;
         try {
-            if (type === 'fraction') {
-                const denom = BigInt(document.getElementById('jumpFraction').value || 1);
-                const rangeSize = 1n << BigInt(p - 1); 
-                jumpVal = rangeSize / denom;
-                if (jumpVal === 0n) jumpVal = 1n; 
-            } else if (type === 'manual') {
-                let manualStr = document.getElementById('jumpManual').value.trim();
-                if (!manualStr) return;
-                if (/^[0-9a-fA-F]+$/.test(manualStr) && !manualStr.startsWith('0x') && /[a-fA-F]/.test(manualStr)) manualStr = '0x' + manualStr;
-                jumpVal = BigInt(manualStr);
-            } else if (type === 'dance') {
-                
-                let puzzleLimit = BigInt(p);
-                
-                let baseEntropy = currentDeltaXInt;
-                if (baseEntropy === 0n) baseEntropy = 1048573n; 
+            const v = BigInt(s);
+            return v >= 0n ? v : -v;
+        } catch {
+            return 0n;
+        }
+    }
 
-                let crawlBits = puzzleLimit / 4n; 
-                if (crawlBits < 4n) crawlBits = 4n; 
-                let mask = (1n << crawlBits) - 1n;
-                
-                let foldedDelta = (baseEntropy ^ (baseEntropy >> crawlBits) ^ (baseEntropy >> (crawlBits * 2n))) & mask;
-                let baseSmallJump = foldedDelta;
-                if (baseSmallJump === 0n) baseSmallJump = 3n;
+    function resetTargetCache() {
+        const t = document.getElementById('targetPubKey').value.trim().toLowerCase();
+        const k = parseOffsetK();
+        targetPoints = [];
 
-                let shiftMultiplier = BigInt(currentTargetMSB);
-                if (shiftMultiplier > puzzleLimit - 2n) shiftMultiplier = puzzleLimit - 2n;
-
-                let dynamicJump = baseSmallJump << shiftMultiplier;
-                jumpVal = dynamicJump | 1n; 
+        const T = decompressPubKey(t);
+        if (T) {
+            targetPoints.push({ label: 'T', hex: t, x: T[0], offset: 0n });
+            if (k > 0n) {
+                const kG = ecMul(k, SECP_G);
+                const Tminus = ecSub(T, kG);
+                const Tplus  = ecAdd(T, kG);
+                if (Tminus) targetPoints.push({ label: 'T - kG', hex: compressPubKey(Tminus), x: Tminus[0], offset: k });
+                if (Tplus)  targetPoints.push({ label: 'T + kG', hex: compressPubKey(Tplus),  x: Tplus[0],  offset: -k });
             }
-        } catch(e) { 
-            console.error(e);
-            if(isAutoWalking) toggleAutoWalk();
-            return; 
-        }
-        
-        executeJump(jumpVal, isForward);
-    }
-
-    function executeJump(jumpVal, isForward) {
-        if (isFrozen) return;
-        let currentKey = BigInt('0b' + bits.join(''));
-        if (isForward) currentKey += jumpVal;
-        else currentKey -= jumpVal;
-        const mask256 = (1n << 256n) - 1n;
-        currentKey = currentKey & mask256;
-        let binStr = currentKey.toString(2).padStart(256, '0');
-        for (let i = 0; i < 256; i++) bits[i] = parseInt(binStr[i]);
-        enforcePuzzleBounds();
-        renderPrivGrid();
-    }
-
-    function randomizeGrid() { if (isFrozen) return; for (let i = 0; i < GRID_SIZE; i++) bits[i] = Math.random() > 0.5 ? 1 : 0; enforcePuzzleBounds(); renderPrivGrid(); }
-    function inverseGrid() { if (isFrozen) return; const targetOne = getTargetIndex(); for (let i = 0; i < GRID_SIZE; i++) { if (i > targetOne) bits[i] = bits[i] === 0 ? 1 : 0; } renderPrivGrid(); }
-
-    function renderPrivGrid() {
-        const targetOne = getTargetIndex();
-        const cells = privGridElement.children;
-        for (let i = 0; i < GRID_SIZE; i++) {
-            cells[i].className = 'cell'; 
-            if (i < targetOne) cells[i].classList.add('locked-zero');
-            else if (i === targetOne) cells[i].classList.add('locked-one');
-            else if (bits[i] === 1) cells[i].classList.add('active');
-        }
-        processCryptography();
-    }
-
-    function processCryptography() {
-        const binString = bits.join('');
-        document.getElementById('binaryOutput').value = binString;
-        
-        let hexString = '';
-        for (let i = 0; i < binString.length; i += 4) hexString += parseInt(binString.substring(i, i + 4), 2).toString(16);
-        let fullHexString = hexString.padStart(64, '0');
-        
-        let displayHex = fullHexString.replace(/^0+/, '');
-        if (displayHex === '') displayHex = '0';
-        
-        const hexInputBox = document.getElementById('hexOutput');
-        if (document.activeElement !== hexInputBox) hexInputBox.value = displayHex;
-        
-        if (fullHexString === "0".repeat(64)) {
-            document.getElementById('addressOutput').value = "Waiting for valid key...";
-            renderPubGrid("");
-            checkMatch("", "");
-            document.getElementById('deltaMonitor').innerHTML = "<span>ΔX Distance:</span> N/A";
-            return;
-        }
-
-        if (typeof BTC !== "undefined" && typeof BTC.deriveKeyData === "function") {
-            const cryptoData = BTC.deriveKeyData(fullHexString);
-            document.getElementById('addressOutput').value = cryptoData.address;
-            document.getElementById('pubHexOutput').value = cryptoData.pubKeyHex;
-            renderPubGrid(cryptoData.pubKeyHex);
-            checkMatch(cryptoData.address, cryptoData.pubKeyHex);
-            
-            calculateDeltaX(cryptoData.pubKeyHex, fullHexString);
-        }
-    }
-
-    function calculateDeltaX(livePubHex, livePrivHex) {
-        const targetPubHex = document.getElementById('targetPubKey').value.trim();
-        const deltaMonitor = document.getElementById('deltaMonitor');
-        
-        if (targetPubHex.length === 66 && livePubHex.length === 66) {
-            const targetXStr = '0x' + targetPubHex.substring(2);
-            const liveXStr = '0x' + livePubHex.substring(2);
-            
-            let targetXInt = BigInt(targetXStr);
-            let liveXInt = BigInt(liveXStr);
-            
-            let delta = targetXInt > liveXInt ? targetXInt - liveXInt : liveXInt - targetXInt;
-            
-            currentDeltaXInt = delta;
-            
-            let deltaHex = delta.toString(16).padStart(64, '0');
-            let deltaBin = delta.toString(2).padStart(256, '0');
-            
-            let leadingZeros = deltaBin.match(/^0*/)[0].length;
-            
-            currentTargetMSB = leadingZeros;
-            
-            deltaMonitor.innerHTML = `<span>ΔX Distance:</span> ${deltaHex} <br><span style="color:#28a745; font-size: 0.85em;">(${leadingZeros} MSB aligned)</span>`;
-            
-            manageDeltaHallOfFame(delta, deltaHex, leadingZeros, livePrivHex);
+            document.getElementById('shiftedTargetsInfo').textContent =
+                'Active checks: ' + targetPoints.map(p => `${p.label}=${p.hex.slice(0, 14)}…`).join(' | ');
         } else {
-            deltaMonitor.innerHTML = "<span>ΔX Distance:</span> Invalid Target";
+            document.getElementById('shiftedTargetsInfo').textContent = 'Active checks: invalid or missing compressed target pubkey.';
+        }
+
+        if (t !== currentTargetPubHex) {
+            currentTargetPubHex = t;
+            hasFetchedDB = false;
+            globalBestScore = 0;
+            globalBestPrivKey = "";
+            topDeltas = [];
+            fetchTargetDB(t);
         }
     }
 
-    function manageDeltaHallOfFame(deltaInt, deltaHex, leadingZeros, privHex) {
-        let deltaStr = deltaInt.toString();
-        let entry = { delta: deltaStr, hex: deltaHex, zeroes: leadingZeros, priv: privHex.replace(/^0+/, '') || '0' };
-        let updated = false;
-        
-        if (topDeltas.length < 10) {
-            if (!topDeltas.some(e => e.delta === deltaStr)) {
-                topDeltas.push(entry);
-                updated = true;
+    async function fetchTargetDB(targetPubHex) {
+        if (!/^0[23][0-9a-fA-F]{64}$/.test(targetPubHex)) return;
+        try {
+            const [resDelta, resScore] = await Promise.all([
+                fetch(`/api/deltas?target=${targetPubHex}&_t=${Date.now()}`),
+                fetch(`/api/score?target=${targetPubHex}&_t=${Date.now()}`)
+            ]);
+            const dataDelta = await resDelta.json();
+            if (Array.isArray(dataDelta?.deltas)) {
+                topDeltas = dataDelta.deltas.slice(0, 10);
+                renderTable();
             }
-        } else {
-            let largestInTop10 = BigInt(topDeltas[topDeltas.length - 1].delta);
-            if (deltaInt < largestInTop10 && !topDeltas.some(e => e.delta === deltaStr)) {
-                topDeltas.push(entry);
-                updated = true;
+            const dataScore = await resScore.json();
+            if (dataScore?.score) {
+                globalBestScore = dataScore.score;
+                globalBestPrivKey = dataScore.privKey || "";
+                updateBestUI();
             }
+        } catch (_) {
+            // Offline / no backend
+        } finally {
+            hasFetchedDB = true;
+        }
+    }
+
+    function handleHit(recoveredKeyBig, data, reason) {
+        currentKey = recoveredKeyBig;
+        syncBitsFromKey();
+        renderUI(true, data);
+        lockInterface();
+        stopAutoWalk();
+        const status = document.getElementById('matchStatus');
+        status.className = 'status-match';
+        status.textContent = `🎉 ${reason}! KEY: 0x${recoveredKeyBig.toString(16)}`;
+    }
+
+    function evaluateCandidate(keyBig) {
+        const privHex = keyBig.toString(16).padStart(64, '0');
+        evaluatedCount++;
+        if (typeof BTC === 'undefined' || typeof BTC.deriveKeyData !== 'function') return null;
+
+        const data = BTC.deriveKeyData(privHex);
+        const livePub = (data.pubKeyHex || '').toLowerCase();
+        const targetAddr = document.getElementById('targetAddressInput').value.trim();
+
+        if (targetAddr && data.address === targetAddr) {
+            handleHit(keyBig, data, 'Address Match');
+            return { hit: true };
         }
 
-        if (updated) {
-            updateTableUI();
-            
-            if (hasFetchedDB) {
-                const targetPubHex = document.getElementById('targetPubKey').value.trim();
-                if (targetPubHex.length === 66) {
-                    fetch('/api/deltas', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ target: targetPubHex, deltas: topDeltas })
-                    }).catch(e => console.log("Not connected to global DB yet"));
+        if (livePub.length === 66 && targetPoints.length > 0) {
+            const liveX = BigInt('0x' + livePub.slice(2));
+            let bestDelta = null;
+            let bestMsb = -1;
+            let bestLabel = 'T';
+
+            for (const tp of targetPoints) {
+                if (livePub === tp.hex) {
+                    const recoveredKey = ((keyBig + tp.offset) % SECP_N + SECP_N) % SECP_N;
+                    handleHit(recoveredKey, data, `Matched ${tp.label} (recovered T key)`);
+                    return { hit: true };
+                }
+                const delta = tp.x > liveX ? tp.x - liveX : liveX - tp.x;
+                if (bestDelta === null || delta < bestDelta) {
+                    bestDelta = delta;
+                    bestMsb = delta.toString(2).padStart(256, '0').match(/^0*/)[0].length;
+                    bestLabel = tp.label;
                 }
             }
+
+            currentDeltaXInt = bestDelta;
+            currentTargetMSB = bestMsb;
+            currentClosestLabel = bestLabel;
+            recordDelta(bestDelta, bestDelta.toString(16).padStart(64, '0'), bestMsb, bestLabel, privHex);
+            return { hit: false, data, delta: bestDelta, msb: bestMsb };
+        }
+
+        return { hit: false, data };
+    }
+
+    function stepOnce(isForward) {
+        if (isFrozen) return;
+        currentKey = enforcePuzzleBoundsBigInt(currentKey + (isForward ? 1n : -1n));
+        evaluateCandidate(currentKey);
+        syncBitsFromKey();
+        renderUI(true);
+    }
+
+    function stepBatch(isForward) {
+        if (isFrozen) return;
+        const batchSize = Math.max(1, Math.min(5000, parseInt(document.getElementById('batchSizeInput').value, 10) || 250));
+        const uiInterval = Math.max(1, parseInt(document.getElementById('uiIntervalInput').value, 10) || 50);
+        const jumpSize = computeJumpSize();
+
+        let lastCrypto = null;
+        for (let i = 0; i < batchSize; i++) {
+            currentKey = enforcePuzzleBoundsBigInt(isForward ? currentKey + jumpSize : currentKey - jumpSize);
+            const res = evaluateCandidate(currentKey);
+            if (res?.hit) return;
+            if (res?.data) lastCrypto = res.data;
+            stepCounter++;
+        }
+
+        syncBitsFromKey();
+        renderUI(stepCounter % uiInterval === 0, lastCrypto);
+    }
+
+    function toggleAutoWalk() {
+        if (isFrozen) return;
+        isAutoWalking ? stopAutoWalk() : startAutoWalk();
+    }
+
+    function startAutoWalk() {
+        isAutoWalking = true;
+        const btn = document.getElementById('autoWalkBtn');
+        btn.textContent = '⏸ Pause Walk';
+        btn.classList.replace('btn-green', 'btn-danger');
+        const loop = () => {
+            if (!isAutoWalking || isFrozen) return;
+            stepBatch(true);
+            walkTimer = setTimeout(loop, 0);
+        };
+        loop();
+    }
+
+    function stopAutoWalk() {
+        isAutoWalking = false;
+        clearTimeout(walkTimer);
+        const btn = document.getElementById('autoWalkBtn');
+        btn.textContent = '🏃 Turbo Walk';
+        btn.classList.replace('btn-danger', 'btn-green');
+        renderUI(true);
+    }
+
+    function recordDelta(deltaInt, deltaHex, msb, label, privHex) {
+        const deltaStr = deltaInt.toString();
+        if (topDeltas.some(e => e.delta === deltaStr)) return;
+        if (topDeltas.length < 10 || deltaInt < BigInt(topDeltas[topDeltas.length - 1].delta)) {
+            topDeltas.push({ delta: deltaStr, hex: deltaHex, zeroes: msb, label, priv: privHex.replace(/^0+/, '') || '0' });
+            topDeltas.sort((a, b) => (BigInt(a.delta) < BigInt(b.delta) ? -1 : 1));
+            if (topDeltas.length > 10) topDeltas.length = 10;
+
+            const now = performance.now();
+            if (hasFetchedDB && currentTargetPubHex && now - lastDeltaSync > 1500) {
+                lastDeltaSync = now;
+                fetch('/api/deltas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target: currentTargetPubHex, deltas: topDeltas })
+                }).catch(() => {});
+            }
         }
     }
 
-    function updateTableUI() {
-        topDeltas.sort((a, b) => (BigInt(a.delta) < BigInt(b.delta) ? -1 : (BigInt(a.delta) > BigInt(b.delta) ? 1 : 0)));
-        if (topDeltas.length > 10) topDeltas = topDeltas.slice(0, 10);
-        
+    function renderTable() {
         const tbody = document.getElementById('collisionTableBody');
         tbody.innerHTML = '';
-        
-        if (topDeltas.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 20px; color: #6c757d;">Start jumping to build the Delta Log...</td></tr>';
-            return;
-        }
-
-        topDeltas.forEach((item, index) => {
-            let row = document.createElement('tr');
-            row.innerHTML = `
-                <td><strong>#${index + 1}</strong></td>
-                <td class="highlight-bits">${item.zeroes} bits</td>
-                <td style="font-family: monospace;">${item.priv}</td>
-                <td style="font-family: monospace; font-size: 0.9em;">${item.hex}</td>
-            `;
-            tbody.appendChild(row);
+        topDeltas.forEach((item, idx) => {
+            const tr = document.createElement('tr');
+            const c1 = document.createElement('td'); c1.textContent = `#${idx + 1}`;
+            const c2 = document.createElement('td'); c2.className = 'highlight-bits'; c2.textContent = `${item.zeroes} bits`;
+            const c3 = document.createElement('td'); c3.textContent = item.label || 'T';
+            const c4 = document.createElement('td'); c4.textContent = item.priv;
+            const c5 = document.createElement('td'); c5.textContent = item.hex;
+            tr.append(c1, c2, c3, c4, c5);
+            tbody.appendChild(tr);
         });
     }
 
-    function updateHighestUI() {
+    function updateBestUI() {
+        const el = document.getElementById('bestStat');
+        const btn = document.getElementById('copyBestBtn');
         if (globalBestScore > 0) {
-            let bestPct = ((globalBestScore / 264) * 100).toFixed(1);
-            highestCounterBox.innerText = `🏆 Global Best: ${globalBestScore}/264 (${bestPct}%)`;
-            highestCounterBox.style.display = 'inline-block';
-            copyBestBtn.style.display = 'inline-block';
-        } else {
-            highestCounterBox.style.display = 'none';
-            copyBestBtn.style.display = 'none';
+            el.textContent = `${globalBestScore}/264`;
+            btn.style.display = 'inline-block';
         }
     }
 
     function copyGlobalBest() {
-        if (!globalBestPrivKey) return;
-        navigator.clipboard.writeText(globalBestPrivKey).then(() => {
-            copyBestBtn.innerText = "✅ Copied!";
-            copyBestBtn.style.background = "#198754";
-            setTimeout(() => {
-                copyBestBtn.innerText = "📋 Copy Key";
-                copyBestBtn.style.background = "#084298";
-            }, 2000);
-        });
+        if (globalBestPrivKey) navigator.clipboard?.writeText(globalBestPrivKey);
     }
 
-    function renderIntersectGrid(pubHex) {
-        if (!pubHex) {
-            const cells = intersectGridElement.children;
-            for (let i = 0; i < 256; i++) {
-                cells[i].className = 'intersect-cell';
-            }
-            return;
+    function renderUI(forceDom, cryptoData) {
+        const now = performance.now();
+        if (now - lastSpeedTime >= 500) {
+            const rate = Math.round(((evaluatedCount - lastSpeedCount) * 1000) / (now - lastSpeedTime));
+            document.getElementById('speedStat').textContent = `${rate.toLocaleString()} evals/s`;
+            document.getElementById('evalStat').textContent = evaluatedCount.toLocaleString();
+            lastSpeedTime = now;
+            lastSpeedCount = evaluatedCount;
+        }
+        if (!forceDom) return;
+
+        const targetOne = getTargetIndex();
+        const cells = privGridElement.children;
+        for (let i = 0; i < GRID_SIZE; i++) {
+            const cls = i < targetOne ? 'cell locked-zero'
+                : i === targetOne ? 'cell locked-one'
+                : bits[i] === 1 ? 'cell active' : 'cell';
+            if (cells[i].className !== cls) cells[i].className = cls;
         }
 
-        const pubXBin = currentPubBin.substring(8); 
-        const mode = document.querySelector('input[name="intersectMode"]:checked').value;
-        const cells = intersectGridElement.children;
-        const isHilbert = document.getElementById('hilbertToggle').checked;
+        const hexInput = document.getElementById('hexOutput');
+        const displayHex = currentKey.toString(16) || '0';
+        if (document.activeElement !== hexInput) hexInput.value = displayHex;
 
-        for (let i = 0; i < 256; i++) {
-            let privBit = bits[i];
-            let pubBit = parseInt(pubXBin[i]);
-            
-            cells[i].className = 'intersect-cell'; 
-            
-            if (mode === "AND") {
-                if (privBit === 1 && pubBit === 1) {
-                    cells[i].classList.add('active-and');
-                }
-            } else if (mode === "XNOR") {
-                if (privBit === pubBit) {
-                    if (privBit === 1) cells[i].classList.add('active-and');
-                    else cells[i].classList.add('active-xnor');
-                }
-            }
-
-            cells[i].style.order = isHilbert ? getHilbertOrder(i) : i;
+        const data = cryptoData || (typeof BTC !== 'undefined' ? BTC.deriveKeyData(displayHex.padStart(64, '0')) : null);
+        if (data) {
+            document.getElementById('pubHexOutput').value = data.pubKeyHex;
+            document.getElementById('addressOutput').value = data.address;
         }
+        if (targetPoints.length > 0) {
+            document.getElementById('deltaMonitor').innerHTML =
+                `<span>ΔX Distance (${currentClosestLabel}):</span> ${currentDeltaXInt.toString(16).padStart(64, '0')} <span style="color:#28a745;">(${currentTargetMSB} MSB)</span>`;
+            document.getElementById('bestDeltaLabel').textContent = `${currentClosestLabel} (${currentTargetMSB} MSB)`;
+        }
+        renderTable();
     }
 
-    function forceIntersectRender() {
-        if (currentPubBin && currentPubBin.length === 264) {
-            renderIntersectGrid(document.getElementById('pubHexOutput').value);
-        }
-    }
-
-    function renderPubGrid(pubHex) {
-        pubGridElement.innerHTML = ''; 
-        currentPubBin = '';
-        if (!pubHex) {
-            for (let i = 0; i < 264; i++) {
-                const cell = document.createElement('div');
-                cell.className = 'pub-cell';
-                if (i < 8) cell.classList.add('prefix-inactive');
-                pubGridElement.appendChild(cell);
-            }
-            applyOverlays();
-            toggleVisualization();
-            renderIntersectGrid(pubHex);
-            return;
-        }
-
-        for (let i = 0; i < pubHex.length; i++) currentPubBin += parseInt(pubHex[i], 16).toString(2).padStart(4, '0');
-        for (let i = 0; i < currentPubBin.length; i++) {
-            const cell = document.createElement('div');
-            cell.className = 'pub-cell';
-            if (currentPubBin[i] === '1') {
-                if (i < 8) cell.classList.add('prefix-active'); 
-                else cell.classList.add('active-x'); 
-            } else {
-                if (i < 8) cell.classList.add('prefix-inactive');
-            }
-            pubGridElement.appendChild(cell);
-        }
-        applyOverlays();
-        toggleVisualization();
-        renderIntersectGrid(pubHex);
-    }
-
-    async function applyOverlays() {
-        const showOverlay = document.getElementById('overlayToggle').checked;
-        matchCounterBox.style.display = 'none'; 
-        document.querySelectorAll('.target-dot').forEach(e => e.remove());
-        
-        const targetPubHex = document.getElementById('targetPubKey').value.trim();
-        
-        if (targetPubHex.length === 66 && (targetPubHex !== currentTargetPubHex || !hasFetchedDB)) {
-            currentTargetPubHex = targetPubHex;
-            globalBestScore = 0;
-            globalBestPrivKey = "";
-            hasFetchedDB = false; 
-            
-            updateHighestUI();
-
-            try {
-                //if (!isAutoWalking) {
-                    const resDelta = await fetch(`/api/deltas?target=${targetPubHex}&_t=${Date.now()}`);
-                    const dataDelta = await resDelta.json();
-                    
-                    if (dataDelta && dataDelta.deltas && Array.isArray(dataDelta.deltas)) {
-                        let mergedDeltas = [...topDeltas, ...dataDelta.deltas];
-                        
-                        let uniqueDeltas = [];
-                        let seenDeltas = new Set();
-                        for (let item of mergedDeltas) {
-                            if (!seenDeltas.has(item.delta)) {
-                                seenDeltas.add(item.delta);
-                                uniqueDeltas.push(item);
-                            }
-                        }
-                        
-                        uniqueDeltas.sort((a, b) => (BigInt(a.delta) < BigInt(b.delta) ? -1 : (BigInt(a.delta) > BigInt(b.delta) ? 1 : 0)));
-                        topDeltas = uniqueDeltas.slice(0, 10);
-                    }
-                    
-                    hasFetchedDB = true; 
-                    updateTableUI();
-
-                    const res = await fetch(`/api/score?target=${targetPubHex}&_t=${Date.now()}`);
-                    const data = await res.json();
-                    if (data && data.score) {
-                        globalBestScore = data.score;
-                        globalBestPrivKey = data.privKey;
-                        updateHighestUI(); 
-                    }
-                //}
-            } catch(e) {
-                console.error("Failed to load DB", e);
-                hasFetchedDB = true; 
-            }
-            
-        } else if (targetPubHex === "") {
-            highestCounterBox.style.display = 'none';
-            copyBestBtn.style.display = 'none';
-        }
-
-        if (targetPubHex.length === 66) { 
-            let bin = '';
-            for (let i = 0; i < 66; i++) bin += parseInt(targetPubHex[i], 16).toString(2).padStart(4, '0');
-            const cells = pubGridElement.children;
-            
-            if(cells.length === 264) {
-                let matchCount = 0;
-                for (let i = 0; i < 264; i++) {
-                    if (showOverlay && bin[i] === '1') {
-                        let dot = document.createElement('div');
-                        dot.className = 'target-dot';
-                        cells[i].appendChild(dot);
-                    }
-                    if (currentPubBin && currentPubBin.length === 264 && currentPubBin[i] === bin[i]) matchCount++;
-                }
-                
-                if (currentPubBin && currentPubBin.length === 264) {
-                    let currentPrivHex = "";
-                    const binString = bits.join('');
-                    for (let j = 0; j < binString.length; j += 4) {
-                        currentPrivHex += parseInt(binString.substring(j, j + 4), 2).toString(16);
-                    }
-                    currentPrivHex = currentPrivHex.padStart(64, '0');
-
-                    if (matchCount > globalBestScore) {
-                        globalBestScore = matchCount;
-                        globalBestPrivKey = currentPrivHex;
-                        updateHighestUI();
-                        
-                        if (hasFetchedDB) { 
-                            fetch('/api/score', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ target: targetPubHex, score: globalBestScore, privKey: globalBestPrivKey })
-                            }).catch(e => console.log("Not connected to DB yet"));
-                        }
-                    }
-
-                    let pct = ((matchCount / 264) * 100).toFixed(1);
-                    matchCounterBox.innerText = `🎯 Base Overlap: ${matchCount}/264 (${pct}%)`;
-                    matchCounterBox.style.display = 'inline-block';
-                    if (matchCount === 264) matchCounterBox.style.backgroundColor = '#198754'; 
-                    else if (pct >= 75) { matchCounterBox.style.backgroundColor = '#0dcaf0'; matchCounterBox.style.color = '#000'; } 
-                    else if (pct >= 50) { matchCounterBox.style.backgroundColor = '#fd7e14'; matchCounterBox.style.color = '#fff'; } 
-                    else { matchCounterBox.style.backgroundColor = '#dc3545'; matchCounterBox.style.color = '#fff'; }
-                }
-            }
-        }
-    }
-
-    function checkMatch(derivedAddr, derivedPubHex) {
-        if (isFrozen) return; 
+    function checkMatch() {
+        if (isFrozen) return;
         const targetAddr = document.getElementById('targetAddressInput').value.trim();
         const targetPub = document.getElementById('targetPubKey').value.trim();
-        const statusBox = document.getElementById('matchStatus');
-        
-        const addressOutputEl = document.getElementById('addressOutput');
-        if (!derivedAddr && addressOutputEl) derivedAddr = addressOutputEl.value;
-        if (!derivedPubHex) derivedPubHex = document.getElementById('pubHexOutput').value;
-
-        if (targetAddr === "" && targetPub === "") {
-            statusBox.className = '';
-            statusBox.innerText = "No Target Set";
-            return;
-        }
-
-        let matchFound = false;
-        if (targetAddr !== "" && targetAddr === derivedAddr) matchFound = true;
-        if (targetPub !== "" && targetPub === derivedPubHex) matchFound = true;
-
-        if (matchFound) {
-            statusBox.className = 'status-match';
-            statusBox.innerHTML = "🎉 FULL COLLISION MATCH! 🎉<br><span style='font-size: 0.6em; color: #155724;'>BOARD FROZEN</span>";
-            lockInterface();
-            if (isAutoWalking) toggleAutoWalk(); 
+        const status = document.getElementById('matchStatus');
+        if (!targetAddr && !targetPub) {
+            status.className = '';
+            status.textContent = 'No Target Set';
         } else {
-            statusBox.className = 'status-nomatch';
-            statusBox.innerText = "Hunting... (No Collision Yet)";
+            status.className = 'status-nomatch';
+            status.textContent = 'Hunting... (checking Q against T, T − kG, T + kG)';
         }
     }
 
     function lockInterface() {
         isFrozen = true;
-        document.getElementById('unlockBtn').style.display = 'block'; 
-        document.getElementById('puzzleInput').disabled = true; 
-        const buttons = document.querySelectorAll('.control-btn');
-        buttons.forEach(btn => btn.disabled = true);
+        document.getElementById('unlockBtn').style.display = 'block';
+        document.getElementById('puzzleInput').disabled = true;
         document.getElementById('hexOutput').disabled = true;
+        document.querySelectorAll('.control-btn').forEach(b => b.disabled = true);
     }
 
     function unlockInterface() {
         isFrozen = false;
-        document.getElementById('unlockBtn').style.display = 'none'; 
-        document.getElementById('puzzleInput').disabled = false; 
-        const buttons = document.querySelectorAll('.control-btn');
-        buttons.forEach(btn => btn.disabled = false);
+        document.getElementById('unlockBtn').style.display = 'none';
+        document.getElementById('puzzleInput').disabled = false;
         document.getElementById('hexOutput').disabled = false;
-        const statusBox = document.getElementById('matchStatus');
-        statusBox.className = 'status-nomatch';
-        statusBox.innerText = "Target Locked: Resuming Hunt...";
+        document.querySelectorAll('.control-btn').forEach(b => b.disabled = false);
+        checkMatch();
     }
 
-    document.getElementById('hexOutput').addEventListener('keypress', function (e) {
-        if (e.key === 'Enter') this.blur(); 
-    });
-
     initGrid();
+    resetTargetCache();
+    checkMatch();
 </script>
 </body>
 </html>
